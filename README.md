@@ -136,6 +136,7 @@ ICMP and TCP traces (`--protocol icmp|tcp`) need root or
 | `--from ADDR` | Sender address (default: `pathmon@<this host>`). |
 | `--email-method smtp\|sendmail` | How to deliver alerts (default: `smtp`). |
 | `--subject-prefix TEXT` | Subject line prefix (default: `[PathMon]`). |
+| `--notes TEXT` | Freeform note included in alert emails, e.g. `--notes "If the path contains hq-wan-rtr2, page netops"`. |
 | `--no-raw-trace` | Leave the raw traceroute output out of alerts. |
 | `--no-email` | Log path changes only; send no email. |
 

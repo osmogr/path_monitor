@@ -302,6 +302,9 @@ def build_parser():
                    help="how to deliver alerts (default: %(default)s)")
     g.add_argument("--subject-prefix", default="[PathMon]", metavar="TEXT",
                    help="subject line prefix (default: %(default)s)")
+    g.add_argument("--notes", metavar="TEXT",
+                   help='freeform note included in alert emails, e.g. '
+                        '--notes "If the path contains hq-wan-rtr2, page netops"')
     g.add_argument("--no-raw-trace", action="store_true",
                    help="leave the raw traceroute output out of alerts")
     g.add_argument("--no-email", action="store_true",
@@ -418,6 +421,7 @@ def build_config(args, ap):
             "from": from_addr,
             "to": to,
             "subject_prefix": args.subject_prefix,
+            "notes": args.notes,
             "include_raw_trace": not args.no_raw_trace,
             "sendmail_path": args.sendmail_path,
             "smtp": {
@@ -862,6 +866,9 @@ class Mailer(object):
                 fmt_time(curr.get("time")), checks, "" if checks == 1 else "s")),
             ("Changed hops", ", ".join(str(t) for t in changed) or "none"),
         ]
+        notes = self.em.get("notes")
+        if notes:
+            summary.append(("Notes", notes))
         prev_details = [
             ("Active since", "%s (for %s)" % (fmt_time(prev_since), fmt_duration(curr_first - prev_since))),
             ("Last seen", fmt_time(prev.get("time"))),
@@ -882,18 +889,22 @@ class Mailer(object):
     def build_plain_test(self, note):
         prefix = (self.em.get("subject_prefix") or "[PathMon]") + " TEST"
         subject = "%s Email delivery test from %s" % (prefix, self.cfg["source_label"])
-        text = "\n".join([
+        lines = [
             "This is a test message from pathmon %s." % __version__,
             "",
             "Source:      %s" % self.cfg["source_label"],
             "Destination: %s" % self._dest_text(),
             "Method:      %s" % self.em["method"],
             "Sent from:   %s" % socket.gethostname(),
+        ]
+        if self.em.get("notes"):
+            lines.append("Notes:       %s" % self.em["notes"])
+        lines += [
             "",
             "A live trace could not be run, so no sample alert is included:",
             "  %s" % note,
-        ])
-        return self._new_message(subject, text)
+        ]
+        return self._new_message(subject, "\n".join(lines))
 
     def send_change(self, prev, curr, test=False):
         self.send(self.build_change_message(prev, curr, test=test))
